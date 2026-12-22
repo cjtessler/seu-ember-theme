@@ -172,9 +172,22 @@ export const register: Register = on => {
     const { Box, Svg } = $.ui.resolve(e)
 
     // An image, not an interactive frame: it stays see-through and takes no clicks.
+    const art = <Svg source={BAR[await read($, light)]} alt="A small pixel flame strolling over the rooftops of the SEU campus" />
+
+    if (e.surface !== 'desktop') {
+      return <Box justifyContent="center">{art}</Box>
+    }
+
+    // Desktop seats the band on a lighter card. The first Box covers it in the page's own color: sideways it runs
+    // past the card, which clips it; downward it stops at the card's padding, 0.7 of a row, or the band would scroll.
+    // The empty Box makes its parent a positioned one, so the art paints over the cover and not under it.
     return (
-      <Box justifyContent="center">
-        <Svg source={BAR[await read($, light)]} alt="A small pixel flame strolling over the rooftops of the SEU campus" />
+      <Box flexDirection="column">
+        <Box key="cover" position="absolute" top={-2} bottom={-0.7} left={-6} right={-6} backgroundColor="userMessageBackground" />
+        <Box justifyContent="center">
+          <Box position="absolute" width={0} height={0} />
+          {art}
+        </Box>
       </Box>
     )
   })

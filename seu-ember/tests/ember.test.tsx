@@ -81,6 +81,8 @@ test('the flame walks on the message box until the campus is opened', async ($, 
   const flames = async () => {
     const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
     const art = await ui.find({ type: 'Svg' })
+    const cover = await ui.find({ key: 'cover' })
+    expect(cover?.props.backgroundColor).toBe(art === undefined ? undefined : 'userMessageBackground')
     await ui.unmount()
     return art?.props.alt === undefined ? undefined : `${art.props.alt} ${art.props.source}`
   }
