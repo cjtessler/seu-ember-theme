@@ -102,8 +102,21 @@ export function bar(mode = 'night') {
     const windows = Object.entries(WINDOWS).map(([name, paint]) => `<g class="${film.light(on[name], off[name], { soft: 0.6 })}">${faded(paint, 0.85)}</g>`).join('')
     const dark = Object.values(WINDOWS), body = faded(p => { skyline(p); const q = new Px(); dark.forEach(w => w(q)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (q.get(x, y) === 'lit') p.dot(x, y, 'glass') }, 0.72) +
       windows + `<g class="${k}">${emberFrames().map((a, i) => `<g class="${f[i]}">${a}</g>`).join('')}</g>`
-    const names = Object.keys(PAL)
-    const colors = [...new Set(body.match(/class="c[0-9a-z]+(?=[" ])/g).map(m => m.slice(7)))].map(c => { const [d, n] = PAL[names[parseInt(c.slice(1), 36)]]; return `.${c}{color:${mode === 'night' ? n : mode === 'day' || d === n ? d : `light-dark(${d},${n})`}}` }).join('')
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${W * SCALE}" height="${H * SCALE}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges"><style>${mode === 'auto' ? 'svg{color-scheme:light dark}' : ''}path{fill:currentColor}.s{fill:none;stroke:currentColor}${colors}${film.css}</style>${body}</svg>`
+    return picture(W, H, body, film, mode)
   })
+}
+
+/** Ember's head alone, burning on the spot: 20 pixels tall, one line of the chat's own text. */
+export function flame() {
+  return wide(9, () => {
+    const film = new Film(4), f = film.frames(4, 0.64)
+    const heads = TIPS.map(tip => layer(p => (tip + BODY).trimEnd().split('\n').forEach((row, y) => [...row].forEach((ch, x) => { if (INK[ch]) p.dot(x, y, INK[ch]) }))))
+    return picture(9, 10, heads.map((a, i) => `<g class="${f[i]}">${a}</g>`).join(''), film, 'night')
+  })
+}
+
+function picture(w, h, body, film, mode) {
+  const names = Object.keys(PAL)
+  const colors = [...new Set(body.match(/class="c[0-9a-z]+(?=[" ])/g).map(m => m.slice(7)))].map(c => { const [d, n] = PAL[names[parseInt(c.slice(1), 36)]]; return `.${c}{color:${mode === 'night' ? n : mode === 'day' || d === n ? d : `light-dark(${d},${n})`}}` }).join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w * SCALE}" height="${h * SCALE}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges"><style>${mode === 'auto' ? 'svg{color-scheme:light dark}' : ''}path{fill:currentColor}.s{fill:none;stroke:currentColor}${colors}${film.css}</style>${body}</svg>`
 }

@@ -1,7 +1,7 @@
 import type { On } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 
-import { SCENES } from '../hooks/scenes'
+import { FLAME, SCENES } from '../hooks/scenes'
 
 const BACKDROP = {
   plugin: 'seu-ember',
@@ -101,4 +101,15 @@ test('the flame walks on the message box until the campus is opened', async ($, 
   expect(kept.get('view')).toBe('campus')
   await say('bar')
   expect(await flames()).toContain('small pixel flame')
+})
+
+test('a flame burns beside the words while Claude works', async ($, on) => {
+  app(on)
+  const row = { plugin: 'seu-ember', component: 'Spinner', requestId: 'main', props: { word: 'Working', message: null, suffix: '…', mode: 'thinking' } } as const
+  const ui = await $.ui.mount({ ...row, surface: 'desktop' })
+  expect((await ui.find({ type: 'Svg' }))?.props.source).toBe(FLAME)
+  await ui.unmount()
+  const plain = await $.ui.mount({ ...row, surface: 'terminal' })
+  expect(await plain.find({ type: 'Svg' })).toBe(undefined)
+  await plain.unmount()
 })

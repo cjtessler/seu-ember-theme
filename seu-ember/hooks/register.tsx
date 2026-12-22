@@ -3,7 +3,7 @@ import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
 
 import type { Mode, View } from '../types'
 import { makeColors } from './make-colors.js'
-import { BAR, SCENES } from './scenes'
+import { BAR, FLAME, SCENES } from './scenes'
 
 const SCENE = 'campus'
 /** The flame moves to its next stop after this many finished turns. */
@@ -188,6 +188,21 @@ export const register: Register = on => {
           <Box position="absolute" width={0} height={0} />
           {art}
         </Box>
+      </Box>
+    )
+  })
+
+  // The app shows this row only while a turn runs, so the flame lights and goes out with it. The words stay the app's.
+  on('ui.render', { component: 'Spinner' }, async ($, e, next) => {
+    if (e.surface !== 'desktop') {
+      return next(e)
+    }
+    const { Box, Svg } = $.ui.resolve(e)
+
+    return (
+      <Box alignItems="center" gap={1}>
+        <Svg source={FLAME} alt="" />
+        {await next(e)}
       </Box>
     )
   })
