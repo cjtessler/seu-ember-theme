@@ -2,13 +2,13 @@
 
 A pixel art theme for the Claude desktop app, set on Southeastern University's campus. A small flame named Ember strolls over the rooftops along the top of the message box, and full campus scenes can fill the space behind the chat.
 
-This is an unofficial fan project. It uses no SEU logos.
+See the [storyboard](https://cjtessler.github.io/seu-ember-theme/), with every scene playing.
+
+This is an unofficial fan project, not made or endorsed by Southeastern University. It uses no SEU logos.
 
 ![Ember by the bonfire](gifs/ember-bonfire.gif)
 
 ## Install
-
-The repository is private, so the computer needs a GitHub sign-in that can read it (`gh auth login`, then `gh auth setup-git`).
 
 In a terminal session of Claude Code:
 
@@ -39,7 +39,7 @@ While Claude works, a small flame burns beside the "Workingâ€¦" words, and a ðŸ”
 
 ## What's here
 
-- `storyboard.html`: the storyboard. Download it and open it in a browser; GitHub shows only its source.
+- `storyboard.html`: the storyboard, [hosted here](https://cjtessler.github.io/seu-ember-theme/). `index.html` sends visitors to it.
 - `gifs/`: three looping clips to share.
 - `seu-ember/`: the theme itself, a Claude Code plugin.
 - `art/`: the code that draws everything. It needs Node and nothing else.
