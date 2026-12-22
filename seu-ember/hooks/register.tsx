@@ -95,6 +95,37 @@ async function show($: EngineInterface, to: View) {
   await paint($)
 }
 
+// ---------- the flame in the sidebar ----------
+// The sidebar draws no art of a mod's, only the chat's name, so that is where the flame goes while a turn runs.
+const LIT = '🔥 '
+const APP = 'ccd_session_mgmt'
+/** The renames, one after another, so that a short turn can't put the flame out before it is lit. */
+let renames: Promise<void> = Promise.resolve()
+
+/** The chat's name, or undefined where the person typed it: the app would ask them about every change to that one. */
+async function borrowedTitle($: EngineInterface) {
+  const { content, isError } = await $.mcp.call(APP, 'get_session', { session_id: 'self' })
+  const block = content.find(c => c.type === 'text')
+
+  if (isError || block?.type !== 'text') {
+    return undefined
+  }
+  const { title, label } = JSON.parse(String(block.text)) as { title?: string; label?: string }
+
+  return title && /\((?:auto-generated title|title set by an agent)\)/.test(label ?? '') ? title : undefined
+}
+
+function burn($: EngineInterface, isLit: boolean) {
+  renames = renames.then(async () => {
+    const title = await borrowedTitle($)
+
+    if (title !== undefined && title.startsWith(LIT) !== isLit) {
+      await $.mcp.call(APP, 'set_session_title', { session_id: 'self', title: isLit ? LIT + title : title.slice(LIT.length) })
+    }
+  }).catch(error => $.ui.log(`sidebar flame: ${String(error)}`)) // the terminal, say, which has no sidebar
+  $.session.waitUntil(renames, { label: 'sidebar flame' })
+}
+
 const nameOf = (index: number) => SCENES[index % SCENES.length]?.name ?? ''
 const HELP = `Try /ember bar for the small campus on the message box, /ember campus for the full background, /ember next, /ember stay, /ember roam, /ember night, /ember day, /ember auto, or a stop: ${SCENES.filter(s => s.id !== 'campus').map(s => s.id).join(', ')}.`
 
@@ -113,11 +144,26 @@ export const register: Register = on => {
     if (!set.isDrawn) {
       $.ui.log(set.reason)
     }
+    // A flame left burning when the app closed in the middle of a turn.
+    burn($, false)
+
+    return next(e)
+  })
+
+  on('turn.start', async ($, e, next) => {
+    // A new chat gets its name from the app during its first turn, so the flame waits for the second.
+    if (e.agentId === undefined && (await $.session.messages()).some(m => m.role === 'assistant')) {
+      burn($, true)
+    }
 
     return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      burn($, false)
+    }
+
     // Subagents finish turns too; only the main conversation moves the flame.
     if (e.agentId === undefined && !(await read($, isStaying))) {
       const done = (await read($, turns)) + 1

@@ -35,6 +35,8 @@ In the desktop app: click + next to the prompt box, then Plugins, Add marketplac
 | `/ember stay`, `/ember roam` | Keep the flame at a stop, or let it move on |
 | `/ember night`, `/ember day`, `/ember auto` | Colors |
 
+While Claude works, a small flame burns beside the "Working…" words, and a 🔥 sits in front of the chat's name in the sidebar. The 🔥 comes off when the reply ends. It starts with a chat's second message, and it leaves names you typed yourself alone. The app stops updating a chat's automatic name once the 🔥 has been on it.
+
 ## What's here
 
 - `storyboard.html`: the storyboard. Download it and open it in a browser; GitHub shows only its source.

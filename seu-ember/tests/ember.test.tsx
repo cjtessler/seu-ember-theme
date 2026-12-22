@@ -3,6 +3,8 @@ import { expect, test } from 'claude-code/testing'
 
 import { FLAME, SCENES } from '../hooks/scenes'
 
+declare const setTimeout: (run: () => void, ms: number) => unknown
+
 const BACKDROP = {
   plugin: 'seu-ember',
   component: 'Backdrop',
@@ -112,4 +114,41 @@ test('a flame burns beside the words while Claude works', async ($, on) => {
   const plain = await $.ui.mount({ ...row, surface: 'terminal' })
   expect(await plain.find({ type: 'Svg' })).toBe(undefined)
   await plain.unmount()
+})
+
+test('the chat’s name carries a flame during a turn, unless the person typed the name', async ($, on) => {
+  app(on)
+  const chat = { title: 'My chat', by: ' (auto-generated title)', isNew: true }
+  on('session.messages', () => ({ value: chat.isNew ? [] : [{ role: 'assistant', text: 'Hi', toolUses: [] }] }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  on('mcp.call', (_, e) => {
+    if (e.tool === 'set_session_title') {
+      chat.title = String(e.args.title)
+      chat.by = ' (title set by an agent)'
+    }
+    return { value: { isError: false, content: [{ type: 'text', text: JSON.stringify({ title: chat.title, label: `"${chat.title}"${chat.by}` }) }] } }
+  })
+  const settle = () => new Promise<void>(done => setTimeout(done, 30))
+  const start = async (agentId?: string) => {
+    await $.turn.start({ text: '', turnId: 't', ...(agentId ? { agentId } : {}) })
+    await settle()
+    return chat.title
+  }
+  const end = async (agentId?: string) => {
+    await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer', ...(agentId ? { agentId } : {}) })
+    await settle()
+    return chat.title
+  }
+  expect(await start()).toBe('My chat')
+  await end()
+  chat.isNew = false
+  expect(await start()).toBe('🔥 My chat')
+  expect(await start('helper')).toBe('🔥 My chat')
+  expect(await end('helper')).toBe('🔥 My chat')
+  expect(await end()).toBe('My chat')
+  chat.title = 'Typed by hand'
+  chat.by = ''
+  expect(await start()).toBe('Typed by hand')
+  expect(await end()).toBe('Typed by hand')
 })
