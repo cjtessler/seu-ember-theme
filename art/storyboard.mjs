@@ -1,9 +1,9 @@
 // Writes ../storyboard.html: every stop, four beats each, frozen from the real scenes.
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { SCENES, WALK } from './all.mjs'
 import { emberFrames } from './props.mjs'
 import { bar, emberFrames as smallFrames, standsAt } from './bar.mjs'
-import { PAL, cls, layer } from './engine.mjs'
+import { CUES, PAL, cls, layer } from './engine.mjs'
 
 // [seconds, x, y of the frame's top left, caption]; a frame is 160 by 100 pixels of the scene
 const at = (name, plus) => +(WALK.marks[name] + plus).toFixed(1)
@@ -58,6 +58,26 @@ const STRIP = [
   [standsAt(330), 240, 'At the Victory Field gate the whole campus is lit.'],
   [standsAt(151, standsAt(330)), 100, 'On the way home, each building goes dark behind it.']]
 
+const PICTURES = [...SCENES.map(s => s.svg), bar('auto')]
+// Where a scene can hear the fire or the fountain, as [from, to] in seconds
+const NEAR = {
+  campus: { fire: [[0, 9], [at('home', -7), WALK.T]], water: [[at('buenaVida', -6), at('buenaVida', 5)]] },
+  bonfire: { fire: [[0, 42]] },
+  'buena-vida': { water: [[0, 48]] },
+}
+const SOUNDS = PICTURES.map((svg, i) => {
+  const { T, cues } = CUES.get(svg), id = SCENES[i]?.id, last = {}
+  let step = 0
+  const list = cues.sort((a, b) => a[1] - b[1]).filter(([kind, t]) => {
+    // the bonfire's one light is the flare, which has its own sound; and windows that wake together chime once
+    if (id === 'bonfire' && (kind === 'lit' || kind === 'dark')) return false
+    if (last[kind] !== undefined && t - last[kind] < 0.3) return false
+    last[kind] = t
+    return true
+  }).map(([kind, t, size]) => kind === 'lit' ? [kind, t, step++] : [kind, t, size])
+  return { T, cues: list, ...NEAR[id] }
+})
+
 // The title, in letters drawn on the same grid
 const FONT = { E: '11111|10000|10000|11110|10000|10000|11111', M: '10001|11011|10101|10101|10001|10001|10001', B: '11110|10001|10001|11110|10001|10001|11110', R: '11110|10001|10001|11110|10100|10010|10001', S: '01111|10000|10000|01110|00001|00001|11110', N: '10001|11001|10101|10011|10001|10001|10001', I: '111|010|010|010|010|010|111', G: '01111|10000|10000|10011|10001|10001|01111', H: '10001|10001|10001|11111|10001|10001|10001', T: '11111|00100|00100|00100|00100|00100|00100', O: '01110|10001|10001|10001|10001|10001|01110', U: '10001|10001|10001|10001|10001|10001|01110', "'": '1|1|0|0|0|0|0', ' ': '000|000|000|000|000|000|000' }
 function lettering(text) {
@@ -88,7 +108,7 @@ main{max-width:1320px;margin:0 auto;padding:0 clamp(20px,4vw,64px) 80px}
 .lead{max-width:62ch;margin:40px 0 0;font-size:18px}.row{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 0}
 .key{font:inherit;color:var(--text);background:var(--raise);border:3px solid var(--line);padding:8px 16px;cursor:pointer}.key[aria-pressed=true]{border-color:var(--red)}
 .key:focus-visible,.shot:focus-visible{outline:3px solid var(--fire);outline-offset:3px}
-section{margin-top:72px}h2{font-size:26px;line-height:1.25;margin:0}section header p{margin:6px 0 0;color:var(--soft);max-width:70ch}
+#sound{position:fixed;z-index:1;bottom:16px;right:16px}section{margin-top:72px}h2{font-size:26px;line-height:1.25;margin:0}section header p{margin:6px 0 0;color:var(--soft);max-width:70ch}
 ol{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:20px}ol p{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--soft)}
 .shot{display:block;width:100%;aspect-ratio:16/10;padding:0;border:3px solid var(--line);background:#10131d;cursor:pointer;overflow:hidden}.shot:hover,.shot.on{border-color:var(--red)}
 .shot div,.stage{pointer-events:none}.shot div{width:100%;height:100%}
@@ -99,10 +119,11 @@ body{--chat:#171a23;--field:#232732;--ink:#cdc9cf}body.light{--chat:#edf3f7;--fi
 code{font-family:"Cascadia Mono",Consolas,monospace;font-size:14px}dl{margin:20px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:10px 28px}dt{color:var(--fire)}dd{margin:0;color:var(--soft)}
 @media(max-width:900px){ol{grid-template-columns:1fr 1fr}}@media(max-width:560px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:12px}.title{width:84vw}}
 </style></head><body>
+<button class="key" id="sound">Turn sound on</button>
 <div class="hero"><div class="stage" id="hero"></div>${lettering("EMBER'S NIGHT OUT")}</div>
 <main><p class="lead">A pixel art theme for the Claude desktop app, set on Southeastern University’s campus after dark. A small flame climbs out of the bonfire, runs the rooftops of six campus buildings, and comes home. It lives on the edge of your message box, or fills the space behind your chat.</p>
 <div class="row"><button class="key" id="night" aria-pressed="true">Night</button><button class="key" id="day" aria-pressed="false">Day</button></div>
-<p style="color:var(--soft);margin:20px 0 0;font-size:14px">Select any frame to play the scene from that moment.</p>
+<p style="color:var(--soft);margin:20px 0 0;font-size:14px">Select any frame to play the scene from that moment. With the sound on, you hear whichever scene is playing.</p>
 ${strip}
 ${stops}
 <section><header><h2>The flame</h2><p>Sixteen pixels wide, with a slate backpack for its first year. Four frames, just under a second a cycle.</p></header><div class="sheet">${sprites}</div>
@@ -113,9 +134,10 @@ ${swatch('#ce0019', 'SEU red', 'Buttons, links, message edges')}${swatch('#171a2
 <dt><code>/ember bar</code></dt><dd>The small campus on the message box.</dd><dt><code>/ember campus</code></dt><dd>The long walk, full size behind the chat.</dd><dt><code>/ember next</code></dt><dd>Send the flame to the next stop now.</dd><dt><code>/ember chapel</code></dt><dd>Go straight to a stop: ${SCENES.slice(1).map(s => `<code>${s.id}</code>`).join(', ')}.</dd><dt><code>/ember stay</code></dt><dd>Keep it where it is. <code>/ember roam</code> lets it move again.</dd><dt><code>/ember day</code></dt><dd>Switch to daylight. <code>/ember night</code> brings back the dark, and <code>/ember auto</code> follows the app’s setting.</dd></dl></section>
 <p style="margin-top:72px">An unofficial fan project, not made or endorsed by Southeastern University. <a href="https://github.com/cjtessler/seu-ember-theme" style="color:inherit">Get the theme on GitHub</a>.</p>
 </main><script>
-const S=${JSON.stringify([...SCENES.map(s => s.svg), bar('auto')]).replace(/<\//g, '<\\/')};
+${readFileSync(new URL('sound.js', import.meta.url), 'utf8')}
+const S=${JSON.stringify(PICTURES).replace(/<\//g, '<\\/')},CUES=${JSON.stringify(SOUNDS)};
 let mode='dark';const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
-function draw(host,i,t,view,play){const r=host.shadowRoot||host.attachShadow({mode:'open'});let s=S[i].replace('color-scheme:light dark','color-scheme:'+mode);s=s.replace(/ width="720" height="\\d+"/,' width="100%" height="100%"');if(view)s=s.replace(/viewBox="[^"]*"/,'viewBox="'+view+'"');r.innerHTML=s;for(const a of r.getAnimations()){a.currentTime=t*1000;if(!play)a.pause()}}
+function draw(host,i,t,view,play){const r=host.shadowRoot||host.attachShadow({mode:'open'});let s=S[i].replace('color-scheme:light dark','color-scheme:'+mode);s=s.replace(/ width="720" height="\\d+"/,' width="100%" height="100%"');if(view)s=s.replace(/viewBox="[^"]*"/,'viewBox="'+view+'"');r.innerHTML=s;const moves=r.getAnimations();for(const a of moves){a.currentTime=t*1000;if(!play)a.pause()}host.scene=i;host.clock=play?moves[0]:null}
 const shots=[...document.querySelectorAll('.shot')];shots.forEach(b=>b.append(document.createElement('div')))
 const still=b=>draw(b.firstChild,+b.dataset.s,+b.dataset.t,b.dataset.v,false)
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){still(e.target);seen.unobserve(e.target)}}),{rootMargin:'400px'})
@@ -124,6 +146,35 @@ shots.forEach(b=>b.onclick=()=>{const was=b.classList.contains('on');shots.forEa
 const hero=document.getElementById('hero'),strip=document.getElementById('strip')
 for(const [id,m] of [['night','dark'],['day','light']])document.getElementById(id).onclick=()=>{mode=m;night.setAttribute('aria-pressed',m==='dark');day.setAttribute('aria-pressed',m==='light');all()}
 all()
+
+// ---------- sound: off until asked for, and always the one scene that is playing ----------
+const button=document.getElementById('sound')
+let audio=null,sounds=null,isOn=false,heard=null,upTo=0
+const inView=e=>{const r=e.getBoundingClientRect();return r.bottom>innerHeight*.15&&r.top<innerHeight*.85}
+/** What is audible: the frame that was picked, or else the title scene or the strip, whichever is in view. */
+const source=()=>{const shot=document.querySelector('.shot.on');return shot?shot.firstChild:[hero,strip].find(e=>e.clock&&inView(e))}
+function listen(){
+  const host=source()
+  if(!host?.clock){sounds.ambience({});heard=null;return}
+  const {T,cues,fire=[],water=[]}=CUES[host.scene],now=host.clock.currentTime/1000%T,AHEAD=.25
+  if(heard!==host.clock){heard=host.clock;upTo=now}
+  // a loop that has just come round starts its list again
+  if(upTo-now>AHEAD*2)upTo-=T
+  // after a stall, skip what was missed
+  if(now-upTo>1)upTo=now
+  const end=now+AHEAD
+  for(const [kind,t,size] of cues)for(const at of [t-T,t,t+T])if(at>=upTo&&at<end)sounds.play[kind](audio.currentTime+Math.max(0,at-now),size)
+  upTo=end
+  const near=spans=>spans.some(([a,z])=>now>=a&&now<z)?1:0
+  sounds.ambience({fire:near(fire)*.35,water:near(water)*.7,[mode==='dark'?'crickets':'birds']:host===strip?.35:.6})
+}
+button.onclick=async()=>{
+  isOn=!isOn;button.textContent=isOn?'Turn sound off':'Turn sound on'
+  if(!isOn){audio?.suspend();return}
+  if(!audio){audio=new AudioContext();const master=audio.createGain(),limit=audio.createDynamicsCompressor();master.gain.value=.6;master.connect(limit).connect(audio.destination);sounds=makeSounds(audio,master);setInterval(()=>{if(isOn&&!document.hidden)listen()},100)}
+  heard=null;await audio.resume();listen()
+}
+document.addEventListener('visibilitychange',()=>{if(isOn){heard=null;document.hidden?audio.suspend():audio.resume()}})
 </script></body></html>`
 writeFileSync(new URL('../storyboard.html', import.meta.url), html)
 console.log('storyboard.html', Math.round(html.length / 1024) + ' KB')

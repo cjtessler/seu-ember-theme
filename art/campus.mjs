@@ -1,6 +1,6 @@
 // One long scene: the bonfire and all six buildings on a single walk, with a camera that follows the flame.
 // The world repeats its first window at the far end, so the loop has no seam.
-import { G, H, cls, Film, Px, layer, hop, wide, svgDoc, random } from './engine.mjs'
+import { G, H, cls, cue, Film, Px, layer, hop, wide, svgDoc, random } from './engine.mjs'
 import { sky, bush, palm, oak, birds, ember, emberDef, lampGlow } from './props.mjs'
 import { KIT, GLOW, SKIES, FLOOR, campArt, flagArt, steamArt, waterArt } from './scenes.mjs'
 
@@ -60,6 +60,7 @@ function camera({ keys, T }) {
 
 export function campus({ pace = 2 } = {}) {
   const path = tour(pace), film = new Film(path.T), { marks, T } = path
+  cue('bell', marks.chapel); cue('flare', marks.home)
   const cam = camera(path), k = film.id(), far = film.id()
   const shift = (name, scale) => cam.map(([t, x], i) => {
     const n = Math.max(1, Math.round(((cam[i + 1]?.[1] ?? x) - x) * scale))

@@ -1,5 +1,5 @@
 // The small version: the campus as a low skyline on the message box, and the flame strolling over its roofs.
-import { Film, PAL, Px, hop, layer, random, wide } from './engine.mjs'
+import { Film, PAL, Px, hop, layer, noted, random, takeCues, wide } from './engine.mjs'
 
 const W = 360, H = 34, SCALE = 2
 /** The y of a roof `h` pixels up. */
@@ -96,6 +96,7 @@ export const standsAt = (x, from = 0) => { const { keys } = stroll(), i = keys.f
 /** `mode` fixes the colors to night or day; `auto` leaves the choice to whatever shows the picture. */
 export function bar(mode = 'night') {
   return wide(W, () => {
+    takeCues() // standsAt walks the route too, and its hops aren't this picture's
     const { keys, on, off, T } = stroll(), film = new Film(T)
     const spot = ([t, x, y]) => [t, x - (EMBER.w >> 1), y - EMBER.h]
     const f = film.frames(4, 0.88), k = film.route(keys.map(spot), spot(keys[0]).slice(1))
@@ -118,5 +119,5 @@ export function flame() {
 function picture(w, h, body, film, mode) {
   const names = Object.keys(PAL)
   const colors = [...new Set(body.match(/class="c[0-9a-z]+(?=[" ])/g).map(m => m.slice(7)))].map(c => { const [d, n] = PAL[names[parseInt(c.slice(1), 36)]]; return `.${c}{color:${mode === 'night' ? n : mode === 'day' || d === n ? d : `light-dark(${d},${n})`}}` }).join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w * SCALE}" height="${h * SCALE}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges"><style>${mode === 'auto' ? 'svg{color-scheme:light dark}' : ''}path{fill:currentColor}.s{fill:none;stroke:currentColor}${colors}${film.css}</style>${body}</svg>`
+  return noted(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * SCALE}" height="${h * SCALE}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges"><style>${mode === 'auto' ? 'svg{color-scheme:light dark}' : ''}path{fill:currentColor}.s{fill:none;stroke:currentColor}${colors}${film.css}</style>${body}</svg>`, film)
 }

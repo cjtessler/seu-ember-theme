@@ -137,6 +137,15 @@ export function random(seed) { let s = seed * 7919 + 17; return () => ((s = (s *
 // ---------- animation ----------
 const pct = (t, T) => `${+(Math.min(1, Math.max(0, t / T)) * 100).toFixed(2)}%`
 
+// ---------- cues: when things happen, for the storyboard's sounds ----------
+let cues = []
+export const cue = (kind, t, size = 0) => { cues.push([kind, +t.toFixed(2), Math.round(size)]) }
+/** The cues noted since the last call. */
+export const takeCues = () => { const taken = cues; cues = []; return taken }
+/** Every finished picture's length in seconds and its cues. */
+export const CUES = new Map()
+export const noted = (svg, film) => { CUES.set(svg, { T: film.T, cues: takeCues() }); return svg }
+
 export class Film {
   constructor(T) { this.T = T; this.css = ''; this.n = 0 }
   id() { return 'k' + this.n++ }
@@ -160,6 +169,7 @@ export class Film {
   /** Fades a group in at `a` and out at `z`, once a loop. */
   light(a, z, { rest = 1, soft = 0.8, max = 1 } = {}) {
     const k = this.id(), { T } = this
+    cue('lit', a); cue('dark', z)
     this.css += `@keyframes ${k}{0%,${pct(a, T)}{opacity:0}${pct(a + soft, T)},${pct(z, T)}{opacity:${max}}${pct(z + soft * 2, T)},100%{opacity:0}}.${k}{opacity:${rest * max};animation:${k} ${T}s linear infinite}`
     return k
   }
@@ -208,6 +218,7 @@ export class Film {
 /** Keys for a hop from one spot to another over a crest `up` pixels above the higher one. */
 export function hop(t, x0, y0, x1, y1, up, dur) {
   const top = Math.min(y0, y1) - up, n = 6, keys = []
+  cue('hop', t, y0 - top); cue('land', t + dur)
   for (let i = 0; i <= n; i++) {
     const s = i / n
     const c = 2 * top - (y0 + y1) / 2
@@ -220,6 +231,6 @@ export function hop(t, x0, y0, x1, y1, up, dur) {
 export function svgDoc({ film, sky, body }) {
   const colors = [...new Set((sky + body).match(/class="c[0-9a-z]+(?=[" ])/g).map(m => m.slice(7)))]
     .map(c => { const [d, n] = PAL[NAMES[parseInt(c.slice(1), 36)]]; return d === n ? `.${c}{color:${d}}` : `.${c}{color:light-dark(${d},${n})}` }).join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" width="100%" height="100%"><style>svg{color-scheme:light dark}path{fill:currentColor}.s{fill:none;stroke:currentColor}${colors}${film.css}</style>${sky}${body}</svg>`
+  return noted(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" width="100%" height="100%"><style>svg{color-scheme:light dark}path{fill:currentColor}.s{fill:none;stroke:currentColor}${colors}${film.css}</style>${sky}${body}</svg>`, film)
 }
 export { cls }

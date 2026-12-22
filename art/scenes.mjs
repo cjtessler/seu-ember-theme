@@ -1,5 +1,5 @@
 // Six stops on the flame's walk across campus.
-import { G, W, H, Film, Px, layer, svgDoc, hop } from './engine.mjs'
+import { G, W, H, Film, Px, cue, layer, svgDoc, hop } from './engine.mjs'
 import { sky, treeline, lake, ground, bush, lamp, lampGlow, palm, oak, bench, birds, ember, emberDef, blaze, haze } from './props.mjs'
 
 export const FLOOR = G + 9 // where the flame's feet land on the walk
@@ -100,6 +100,7 @@ function bonfire() {
     for (let i = k; i < 11; i += 2) p.rect(fx - 13 + (i * 7) % 11, shore + 4 + i * 2, 16 - i % 5, 1, 'fOrg')
     lights.forEach(([x], i) => { if (i % 2 === k) p.rect(x, shore + 5 + (i * 5) % 13, 2, 1, 'lit') })
   })}</g>`).join('')
+  cue('flare', 33)
   const flare = `<g class="${film.light(33.1, 34.6, { rest: 0, soft: 0.7 })}">${blaze(fx, fy - 2, 40, 92, 1, 4)}</g>`
   const out = [[0, fx, fy - 6, 0], [3, fx, fy - 6, 0], [3.1, fx, fy - 6], ...hop(3.1, fx, fy - 6, 150, fy + 6, 58, 1.7), [6.4, 150, fy + 6], ...hop(6.4, 150, fy + 6, 180, fy - 10, 9, 0.9), [13, 180, fy - 10], ...hop(13, 180, fy - 10, 208, fy + 6, 7, 0.9), [18.6, 296, G + 4], [23, 296, G + 4], [23.1, 296, G + 4, 0]]
   const home = [[0, 296, G + 4, 0], [23, 296, G + 4, 0], [23.1, 296, G + 4], [30.8, 164, fy + 6], [31.4, 164, fy + 6], ...hop(31.4, 164, fy + 6, fx, fy - 14, 50, 1.6), [33.1, fx, fy - 14, 0]]
@@ -198,6 +199,7 @@ function chapel() {
   })(kit)
   const still = layer(p => { ground$(p); p.blit(kit) })
   const beams = `<g class="${film.light(20, 33, { rest: 1, soft: 3 })}">${layer(p => { for (let i = 0; i < 80; i++) { const h = Math.round(i < 58 ? i * 0.42 : 29 * Math.sqrt(1 - ((i - 58) / 22) ** 2) - 4); p.rect(cx - 17 - i, G - 84 - (h >> 1), 1, h + 5, 'beam').rect(cx + 17 + i, G - 84 - (h >> 1), 1, h + 5, 'beam') } })}</g>`
+  cue('bell', 18.6)
   const cup = `<g class="${film.light(18.6, 34, { soft: 1.6 })}">${layer(p => { for (const x of [-13, -4, 6]) p.arch(cx + x, G - 90, x === -4 ? 8 : 7, 14, 'lit'); p.rect(cx, G - 89, 1, 13, 'glass').rect(cx - 13, G - 84, 26, 1, 'glass') })}</g>`
   const door = `<g class="${film.light(14.4, 36)}">${layer(p => { p.rect(cx - 11, G - 21, 10, 21, 'lit').rect(cx, G - 21, 11, 21, 'lit').rect(cx - 11, G - 26, 10, 4, 'litL').rect(cx, G - 26, 11, 4, 'litL') })}</g>`
   GLOW.chapel = p => {

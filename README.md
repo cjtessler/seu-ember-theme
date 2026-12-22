@@ -42,7 +42,7 @@ While Claude works, a small flame burns beside the "Workingâ€¦" words, and a ðŸ”
 - `storyboard.html`: the storyboard, [hosted here](https://cjtessler.github.io/seu-ember-theme/). `index.html` sends visitors to it.
 - `gifs/`: three looping clips to share.
 - `seu-ember/`: the theme itself, a Claude Code plugin.
-- `art/`: the code that draws everything. It needs Node and nothing else.
+- `art/`: the code that draws everything and makes the storyboard's sounds. It needs Node and nothing else.
 
 ## Changing the art
 
