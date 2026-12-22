@@ -1,0 +1,5 @@
+{
+  "name": "seu-ember-theme",
+  "owner": { "name": "cjtessler" },
+  "plugins": [{ "name": "seu-ember", "source": "./seu-ember" }]
+}

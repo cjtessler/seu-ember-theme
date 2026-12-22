@@ -1,0 +1,55 @@
+# SEU Ember
+
+A pixel art theme for the Claude desktop app, set on Southeastern University's campus. A small flame named Ember strolls over the rooftops along the top of the message box, and full campus scenes can fill the space behind the chat.
+
+This is an unofficial fan project. It uses no SEU logos.
+
+![Ember by the bonfire](gifs/ember-bonfire.gif)
+
+## Install
+
+The repository is private, so the computer needs a GitHub sign-in that can read it (`gh auth login`, then `gh auth setup-git`).
+
+In a terminal session of Claude Code:
+
+```
+/plugin install seu-ember --marketplace cjtessler/seu-ember-theme
+```
+
+From a shell:
+
+```
+claude plugin install seu-ember --marketplace cjtessler/seu-ember-theme
+```
+
+In the desktop app: click + next to the prompt box, then Plugins, Add marketplace with `cjtessler/seu-ember-theme`, then Add plugin.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/ember bar` | The small campus on the message box (the default) |
+| `/ember campus` | The long campus walk behind the chat |
+| `/ember chapel` | One stop behind the chat: `bonfire`, `welcome`, `chapel`, `buena-vida`, `library`, `union` or `victory` |
+| `/ember next` | The next stop |
+| `/ember stay`, `/ember roam` | Keep the flame at a stop, or let it move on |
+| `/ember night`, `/ember day`, `/ember auto` | Colors |
+
+## What's here
+
+- `storyboard.html`: the storyboard. Download it and open it in a browser; GitHub shows only its source.
+- `gifs/`: three looping clips to share.
+- `seu-ember/`: the theme itself, a Claude Code plugin.
+- `art/`: the code that draws everything. It needs Node and nothing else.
+
+## Changing the art
+
+Run these from `art/`:
+
+```
+node build.mjs ../seu-ember
+node storyboard.mjs
+node gif.mjs
+```
+
+The first writes the scenes into the theme, the second rebuilds the storyboard, and the third rebuilds the clips. To check the theme, run `claude plugin test seu-ember` from the top folder.
